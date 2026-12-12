@@ -44,6 +44,12 @@ defmodule Cloak.Ciphers.Deprecated.AES.GCMTest do
       assert :error == Cipher.decrypt(ciphertext, Keyword.merge(@opts, tag: "Other"))
     end
 
+    test "returns error if the key does not match", %{ciphertext: ciphertext} do
+      opts = Keyword.put(@opts, :key, :crypto.strong_rand_bytes(32))
+
+      assert :error == Cipher.decrypt(ciphertext, opts)
+    end
+
     test "returns error on invalid ciphertext" do
       assert :error == Cipher.decrypt(<<0, 1>>, @opts)
     end

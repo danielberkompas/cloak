@@ -52,6 +52,9 @@ defmodule Cloak.Ciphers.AES.GCM do
   @doc """
   Callback implementation for `Cloak.Cipher`. Decrypts a value
   encrypted with AES in GCM mode.
+
+  Returns `:error` if the ciphertext fails authentication, which means it was
+  altered or encrypted with a different key.
   """
   @impl true
   def decrypt(ciphertext, opts) do
@@ -62,8 +65,10 @@ defmodule Cloak.Ciphers.AES.GCM do
       %{remainder: <<iv::binary-size(iv_length), ciphertag::binary-16, ciphertext::binary>>} =
         Decoder.decode(ciphertext)
 
-      plaintext = Crypto.decrypt_one_time_aead(@cipher, key, iv, @aad, ciphertext, ciphertag)
-      {:ok, plaintext}
+      case Crypto.decrypt_one_time_aead(@cipher, key, iv, @aad, ciphertext, ciphertag) do
+        :error -> :error
+        plaintext -> {:ok, plaintext}
+      end
     else
       :error
     end
