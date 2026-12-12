@@ -352,8 +352,10 @@ defmodule Cloak.Vault do
       nil ->
         {:error, Cloak.MissingCipher.exception(vault: config[:vault], ciphertext: ciphertext)}
 
-      {_label, {module, opts}} ->
-        module.decrypt(ciphertext, opts)
+      {label, {module, opts}} ->
+        with :error <- module.decrypt(ciphertext, opts) do
+          {:error, Cloak.DecryptionFailed.exception(vault: config[:vault], label: label)}
+        end
     end
   end
 

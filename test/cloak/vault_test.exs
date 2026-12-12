@@ -165,6 +165,13 @@ defmodule Cloak.VaultTest do
       assert {:error, %Cloak.MissingCipher{}} = TestVault.decrypt(<<123, 123>>)
     end
 
+    test "returns error if ciphertext was altered" do
+      ciphertext = TestVault.encrypt!("plaintext")
+
+      assert {:error, %Cloak.DecryptionFailed{label: :default}} =
+               TestVault.decrypt(ciphertext <> "altered")
+    end
+
     test "returns error if vault not started" do
       assert {:error, %Cloak.VaultNotStarted{}} = RuntimeVault.decrypt(<<123, 123>>)
     end
@@ -182,6 +189,14 @@ defmodule Cloak.VaultTest do
     test "raises error if no module found to decrypt" do
       assert_raise Cloak.MissingCipher, fn ->
         TestVault.decrypt!(<<123, 123>>)
+      end
+    end
+
+    test "raises error if ciphertext was altered" do
+      ciphertext = TestVault.encrypt!("plaintext")
+
+      assert_raise Cloak.DecryptionFailed, fn ->
+        TestVault.decrypt!(ciphertext <> "altered")
       end
     end
 

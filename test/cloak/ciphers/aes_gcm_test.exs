@@ -63,6 +63,21 @@ defmodule Cloak.Ciphers.AES.GCMTest do
                Cipher.decrypt(ciphertext, tag: "OtherTag", key: :crypto.strong_rand_bytes(32))
     end
 
+    test "returns error if the tag matches but the key does not", %{ciphertext: ciphertext} do
+      opts = Keyword.put(@opts, :key, :crypto.strong_rand_bytes(32))
+
+      assert :error == Cipher.decrypt(ciphertext, opts)
+    end
+
+    test "returns error if the ciphertext was altered", %{ciphertext: ciphertext} do
+      header_length = 2 + byte_size(@opts[:tag])
+
+      # Alters the IV, the ciphertag and the encrypted value in turn
+      for position <- [header_length, header_length + @opts[:iv_length], -1] do
+        assert :error == ciphertext |> flip_bit(position) |> Cipher.decrypt(@opts)
+      end
+    end
+
     test "returns error if given invalid ciphertext" do
       assert :error == Cipher.decrypt(<<0, 1>>, @opts)
     end
@@ -98,6 +113,12 @@ defmodule Cloak.Ciphers.AES.GCMTest do
     test "returns false if tag matches but format does not" do
       refute Cipher.can_decrypt?(<<1, 10, "AES.CTR.V1", 0, 0>>, @opts)
     end
+  end
+
+  defp flip_bit(binary, position) do
+    {head, [byte | rest]} = binary |> :binary.bin_to_list() |> Enum.split(position)
+
+    :binary.list_to_bin(head ++ [Bitwise.bxor(byte, 1) | rest])
   end
 
   defp create_ciphertext(_) do
